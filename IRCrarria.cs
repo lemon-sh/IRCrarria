@@ -1,6 +1,11 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using Microsoft.Xna.Framework;
 using Terraria;
 using TerrariaApi.Server;
@@ -60,9 +65,10 @@ namespace IRCrarria
             {
                 ServerApi.Hooks.ServerJoin.Deregister(this, OnJoin);
                 ServerApi.Hooks.ServerLeave.Deregister(this, OnLeave);
-                ServerApi.Hooks.ServerBroadcast.Register(this, OnBroadcast);
+                ServerApi.Hooks.ServerBroadcast.Deregister(this, OnBroadcast);
                 ServerApi.Hooks.GamePostInitialize.Deregister(this, OnPostInitialize);
                 PlayerHooks.PlayerChat -= OnChat;
+
                 if (_irc != null)
                 {
                     _irc.Welcome -= OnIrcWelcome;
@@ -122,7 +128,7 @@ namespace IRCrarria
 
         private void OnIrcWelcome(IrcClient bot)
         {
-            bot.SetSelfMode("+B"); // inspircd bot, doesn't receive history
+            bot.SetSelfMode("+B");
             if (_cfg.ConnectCommands != null)
                 foreach (var command in _cfg.ConnectCommands)
                     bot.ExecuteRaw(command);
@@ -144,7 +150,7 @@ namespace IRCrarria
                 : $"[c/CE1F6A:IRC] [c/FF9A8C:{user} has left {channel}.]";
             TShock.Utils.Broadcast(msg, Color.White);
         }
-        
+
         private static void OnIrcQuit(IrcClient _, string user, string? reason)
         {
             var msg = reason != null
@@ -157,7 +163,7 @@ namespace IRCrarria
         {
             TShock.Utils.Broadcast($"[c/CE1F6A:IRC] [c/28FFBF:{user} joined {channel}]", Color.White);
         }
-        
+
         private bool ExecuteCommand(string text)
         {
             if (_irc == null) return false;
